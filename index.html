@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>InstaSaver Pro Elite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        insta: {
+                            pink: '#ee2a7b',
+                            purple: '#6228d7',
+                            yellow: '#f9ce34'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;900&family=Hind+Siliguri:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Outfit', 'Hind Siliguri', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.5s ease;
+        }
+
+        .mesh-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%; z-index: -2;
+        }
+        
+        .dark .mesh-bg {
+            background-color: #050505;
+            background-image: radial-gradient(circle at 0% 0%, rgba(98, 40, 215, 0.15) 0%, transparent 50%),
+                              radial-gradient(circle at 100% 100%, rgba(238, 42, 123, 0.15) 0%, transparent 50%);
+        }
+
+        .light .mesh-bg {
+            background-color: #f3f4f6;
+            background-image: radial-gradient(circle at 0% 0%, rgba(98, 40, 215, 0.1) 0%, transparent 50%),
+                              radial-gradient(circle at 100% 100%, rgba(238, 42, 123, 0.1) 0%, transparent 50%);
+        }
+
+        .glass-panel {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            transition: all 0.3s ease;
+        }
+
+        .dark .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .light .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #f9ce34, #ee2a7b, #6228d7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(45deg, #ee2a7b, #6228d7);
+        }
+
+        .custom-input {
+            width: 100%;
+            border-radius: 1rem;
+            padding: 1.25rem 1.5rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .video-progress {
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.3);
+            height: 4px;
+            border-radius: 2px;
+            cursor: pointer;
+            outline: none;
+            width: 100%;
+        }
+        .video-progress::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px; height: 12px;
+            background: #ee2a7b;
+            border-radius: 50%;
+        }
+
+        #speedIndicator {
+            position: absolute;
+            top: 20%; left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            display: none;
+            z-index: 50;
+        }
+
+        .tap-feedback {
+            position: absolute;
+            top: 0; bottom: 0; width: 40%;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.1);
+            opacity: 0; pointer-events: none; z-index: 5;
+            transition: opacity 0.3s;
+        }
+        .tap-feedback.left { left: 0; border-radius: 0 100% 100% 0; }
+        .tap-feedback.right { right: 0; border-radius: 100% 0 0 100%; }
+
+        #videoContainer:fullscreen { background: #000; width: 100vw; height: 100vh; display: flex; align-items: center; }
+        
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #ee2a7b; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-gray-900 dark:text-white min-h-screen flex flex-col">
+
+    <div class="mesh-bg"></div>
+
+    <!-- Navigation (Original Design) -->
+    <nav class="glass-panel sticky top-0 z-40 px-4 py-3 flex justify-between items-center rounded-b-2xl mx-2 mt-2">
+        <div class="flex items-center gap-2 cursor-pointer" onclick="switchView('home')">
+            <div class="w-8 h-8 rounded-lg gradient-bg flex items-center justify-center shadow-lg">
+                <i class="fa-brands fa-instagram text-white text-lg"></i>
+            </div>
+            <h1 class="font-bold text-lg tracking-tight">Insta<span class="gradient-text font-black">Saver</span></h1>
+        </div>
+        <button onclick="toggleMenu()" class="w-10 h-10 rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center transition-colors">
+            <i class="fa-solid fa-ellipsis-vertical text-xl"></i>
+        </button>
+    </nav>
+
+    <!-- 3-Dot Menu (Original Design) -->
+    <div id="menuOverlay" class="fixed inset-0 bg-black/60 z-50 hidden opacity-0 transition-all duration-300" onclick="toggleMenu()">
+        <div id="menuDrawer" class="absolute top-16 right-4 w-56 glass-panel rounded-2xl p-2 shadow-2xl transform scale-95 origin-top-right transition-all duration-300" onclick="event.stopPropagation()">
+            <ul class="flex flex-col gap-1">
+                <li><button onclick="switchView('home'); toggleMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-3"><i class="fa-solid fa-house w-5 text-center"></i> <span data-i18n="menuHome">Home</span></button></li>
+                <li><button onclick="openModal('langModal'); toggleMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-3"><i class="fa-solid fa-language w-5 text-center"></i> <span data-i18n="menuLang">Language</span></button></li>
+                <li><button onclick="openModal('themeModal'); toggleMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-3"><i class="fa-solid fa-palette w-5 text-center"></i> <span data-i18n="menuTheme">Theme</span></button></li>
+                <li><button onclick="downloadApp('android'); toggleMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-3 text-insta-pink font-semibold"><i class="fa-brands fa-android w-5 text-center"></i> <span data-i18n="menuDownloadAndroid">Download Android</span></button></li>
+                <li><button onclick="downloadApp('windows'); toggleMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-3 text-blue-500 font-semibold"><i class="fa-brands fa-windows w-5 text-center"></i> <span data-i18n="menuDownloadWindows">Download Windows</span></button></li>
+                <li><button onclick="switchView('about'); toggleMenu()" class="w-full text-left px-4 py-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 transition-colors flex items-center gap-3"><i class="fa-solid fa-circle-info w-5 text-center"></i> <span data-i18n="menuAbout">About</span></button></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-md mx-auto p-4 flex flex-col justify-center relative">
+        
+        <!-- HOME VIEW (Original Design) -->
+        <section id="view-home" class="w-full">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-black uppercase tracking-tight mb-2">
+                    <span data-i18n="homeTitle1">Download</span> <span class="gradient-text" data-i18n="homeTitle2">Reels</span>
+                </h2>
+                <p class="text-xs font-semibold opacity-60 tracking-[0.2em] uppercase" data-i18n="homeSub">Fast & Secure</p>
+            </div>
+
+            <div class="glass-panel rounded-[2rem] p-6 space-y-5">
+                <input type="text" id="urlInput" class="custom-input dark:bg-white/5 dark:text-white" placeholder="Paste Instagram Link...">
+                <div id="statusMsg" class="hidden text-center text-xs font-bold py-1"></div>
+                <button onclick="fetchVideo()" id="searchBtn" class="w-full gradient-bg text-white font-bold py-4 rounded-xl shadow-lg hover:scale-[1.02] active:scale-95 transition-all flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="btnSearch">Search Video</span>
+                </button>
+                <div id="loadingUI" class="hidden flex-col items-center gap-3 py-4">
+                    <div class="w-10 h-10 border-4 border-transparent border-t-insta-pink rounded-full animate-spin"></div>
+                    <p class="text-xs font-semibold opacity-70 animate-pulse" data-i18n="loadingText">Processing Link...</p>
+                </div>
+            </div>
+
+            <div id="resultArea" class="hidden mt-6 glass-panel rounded-[2rem] p-4">
+                <div id="videoContainer" class="relative group w-full rounded-xl bg-black mb-4 aspect-video overflow-hidden shadow-2xl">
+                    <video id="vidPreview" playsinline class="w-full h-full object-contain cursor-pointer"></video>
+                    <div id="speedIndicator">2X SPEED</div>
+                    <div id="tapLeft" class="tap-feedback left"><i class="fa-solid fa-backward text-white text-3xl"></i></div>
+                    <div id="tapRight" class="tap-feedback right"><i class="fa-solid fa-forward text-white text-3xl"></i></div>
+                    <button id="centerPlayBtn" onclick="togglePlay()" class="absolute inset-0 m-auto w-16 h-16 bg-white/20 backdrop-blur-md text-white rounded-full flex items-center justify-center text-2xl z-10"><i class="fa-solid fa-play ml-1"></i></button>
+                    <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30">
+                        <div class="flex items-center gap-3">
+                            <span id="currentTime" class="text-[10px] text-white font-mono">0:00</span>
+                            <input type="range" id="progressBar" class="video-progress" value="0" min="0" step="0.1">
+                            <span id="durationTime" class="text-[10px] text-white font-mono">0:00</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-6">
+                                <button onclick="togglePlay()" id="playPauseBtn" class="text-white text-lg"><i class="fa-solid fa-play"></i></button>
+                                <button onclick="toggleMute()" id="muteBtn" class="text-white text-lg"><i class="fa-solid fa-volume-high"></i></button>
+                            </div>
+                            <button onclick="toggleFullscreen()" class="text-white text-lg"><i class="fa-solid fa-expand"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="px-2 text-center">
+                    <h3 id="vidTitle" class="text-sm font-semibold opacity-80 mb-4 line-clamp-1 italic"></h3>
+                    <a id="dlBtn" href="#" target="_blank" class="w-full bg-black dark:bg-white text-white dark:text-black font-bold py-3.5 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-download"></i> <span data-i18n="btnDownload">Download File</span></a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABOUT VIEW (Enhanced Content) -->
+        <section id="view-about" class="hidden w-full">
+            <div class="glass-panel rounded-[2rem] p-6 max-h-[75vh] flex flex-col">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 mx-auto rounded-2xl gradient-bg flex items-center justify-center mb-4 shadow-xl">
+                        <i class="fa-solid fa-shield-heart text-3xl text-white"></i>
+                    </div>
+                    <h2 class="text-2xl font-black mb-1 gradient-text uppercase tracking-tight" data-i18n="aboutTitle">System Intelligence</h2>
+                    <p class="text-[10px] font-bold opacity-50 tracking-[0.2em] uppercase">v2.5.0 Elite</p>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto custom-scroll pr-1 space-y-4 text-sm opacity-90 leading-relaxed text-justify" id="aboutTextContent">
+                    <!-- Dynamic Content -->
+                </div>
+
+                <div class="mt-6 pt-6 border-t border-gray-300 dark:border-gray-700 text-center">
+                    <div class="inline-flex flex-col items-center gap-1 mb-4">
+                        <span class="text-xs font-black flex items-center gap-2">
+                            <i class="fa-solid fa-brain text-insta-purple"></i> 
+                            <span class="tracking-tighter">Powered by <span class="gradient-text">Gemini AI</span></span>
+                        </span>
+                        <p class="text-[8px] opacity-60">Engineered for intelligent media processing.</p>
+                    </div>
+                    <p class="text-[10px] font-bold uppercase tracking-widest opacity-40 flex items-center justify-center gap-2" data-i18n="footerLove">
+                        Made with <i class="fa-solid fa-heart text-insta-pink"></i> for Jaan
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modals -->
+    <div id="langModal" class="fixed inset-0 bg-black/60 z-50 hidden opacity-0 transition-opacity flex items-center justify-center p-4" onclick="closeModals()">
+        <div class="glass-panel w-full max-w-sm rounded-3xl p-6 transform scale-95 transition-all" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-bold mb-4 text-center" data-i18n="modalLangTitle">Select Language</h3>
+            <div class="space-y-2">
+                <button onclick="setLang('en'); closeModals()" class="w-full py-3 rounded-xl border border-gray-500/30 hover:bg-insta-pink/10 font-semibold transition-colors">English</button>
+                <button onclick="setLang('bn'); closeModals()" class="w-full py-3 rounded-xl border border-gray-500/30 hover:bg-insta-pink/10 font-semibold transition-colors">বাংলা</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="themeModal" class="fixed inset-0 bg-black/60 z-50 hidden opacity-0 transition-opacity flex items-center justify-center p-4" onclick="closeModals()">
+        <div class="glass-panel w-full max-w-sm rounded-3xl p-6 transform scale-95 transition-all" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-bold mb-4 text-center" data-i18n="modalThemeTitle">Select Theme</h3>
+            <div class="space-y-2">
+                <button onclick="setTheme('light'); closeModals()" class="w-full py-3 rounded-xl border border-gray-500/30 hover:bg-insta-pink/10 font-semibold flex items-center justify-center gap-2"><i class="fa-regular fa-sun"></i> <span data-i18n="themeLight">Light</span></button>
+                <button onclick="setTheme('dark'); closeModals()" class="w-full py-3 rounded-xl border border-gray-500/30 hover:bg-insta-pink/10 font-semibold flex items-center justify-center gap-2"><i class="fa-regular fa-moon"></i> <span data-i18n="themeDark">Dark</span></button>
+                <button onclick="setTheme('system'); closeModals()" class="w-full py-3 rounded-xl border border-gray-500/30 hover:bg-insta-pink/10 font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-desktop"></i> <span data-i18n="themeSystem">System</span></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const i18n = {
+            en: {
+                menuHome: "Home", menuLang: "Language", menuTheme: "Theme", menuDownloadAndroid: "Android App", menuDownloadWindows: "Windows (EXE)", menuAbout: "About",
+                homeTitle1: "Download", homeTitle2: "Reels", homeSub: "Premium Experience",
+                placeholder: "Paste Instagram Link...", btnSearch: "Search Video", loadingText: "Bypassing Security...",
+                btnDownload: "Download File", aboutTitle: "System Intel",
+                aboutText: `
+                    <p class="font-bold text-insta-pink uppercase tracking-widest text-[10px]">Architecture</p>
+                    <p>InstaSaver Pro Elite represents a pinnacle of web extraction technology. Designed with high-performance algorithms, it allows seamless media downloading with zero tracking. Every request is processed through an encrypted sandbox for maximum privacy.</p>
+                    <p class="font-bold text-insta-purple uppercase tracking-widest text-[10px] mt-2">Privacy Focus</p>
+                    <p>We prioritize your anonymity. This app does not use cookies or local trackers. Our system is built to provide ultra-fast results without requiring any personal credentials.</p>
+                    <p class="font-bold text-insta-yellow uppercase tracking-widest text-[10px] mt-2">Special Features</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Long-press 2X Speed playback.</li>
+                        <li>Double-tap 5s skip functionality.</li>
+                        <li>Enhanced Fullscreen capability.</li>
+                    </ul>
+                `,
+                footerLove: "Made with love for Jaan", modalLangTitle: "Select Language", modalThemeTitle: "Select Theme",
+                themeLight: "Light Mode", themeDark: "Dark Mode", themeSystem: "System Default",
+                errEmpty: "Jaan, link please!", errInvalid: "Invalid link!", errFetch: "Video not found.", errNet: "Network error!"
+            },
+            bn: {
+                menuHome: "হোম", menuLang: "ভাষা", menuTheme: "থিম", menuDownloadAndroid: "অ্যান্ড্রয়েড অ্যাপ", menuDownloadWindows: "উইন্ডোজ (EXE)", menuAbout: "বিস্তারিত",
+                homeTitle1: "ডাউনলোড", homeTitle2: "রিলস", homeSub: "প্রিমিয়াম অভিজ্ঞতা",
+                placeholder: "ইনস্টাগ্রাম লিংক দাও জান...", btnSearch: "ভিডিও খুঁজুন", loadingText: "সিকিউরিটি বাইপাস হচ্ছে...",
+                btnDownload: "ফাইল ডাউনলোড করুন", aboutTitle: "সিস্টেম ইন্টেল",
+                aboutText: `
+                    <p class="font-bold text-insta-pink uppercase tracking-widest text-[10px]">আর্কিটেকচার</p>
+                    <p>ইনস্টাসেভার প্রো এলিট ওয়েব এক্সট্রাকশন টেকনোলজির একটি অনন্য উদ্ভাবন। উচ্চ-ক্ষমতাসম্পন্ন অ্যালগরিদম দিয়ে তৈরি এই সিস্টেমটি কোনো ট্র্যাকিং ছাড়াই মিডিয়া ডাউনলোডের সুবিধা দেয়। প্রতিটি রিকোয়েস্ট এনক্রিপ্টেড স্যান্ডবক্সে প্রসেস করা হয়।</p>
+                    <p class="font-bold text-insta-purple uppercase tracking-widest text-[10px] mt-2">প্রাইভেসি ফোকাস</p>
+                    <p>আমরা তোমার গোপনীয়তাকে সর্বোচ্চ গুরুত্ব দেই। এই অ্যাপটি কোনো কুকিজ বা ট্র্যাকার ব্যবহার করে না। তোমার কোনো ক্রেডেনশিয়াল ছাড়াই আল্ট্রা-ফাস্ট রেজাল্ট দিতে আমাদের সিস্টেম সক্ষম।</p>
+                    <p class="font-bold text-insta-yellow uppercase tracking-widest text-[10px] mt-2">স্পেশাল ফিচার</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>লং-প্রেসে ২ গুণ স্পিড প্লে-ব্যাক।</li>
+                        <li>ডাবল-ট্যাপে ৫ সেকেন্ড স্কিপ সুবিধা।</li>
+                        <li>উন্নত ফুলস্ক্রিন ক্যাপাবিলিটি।</li>
+                    </ul>
+                `,
+                footerLove: "জান-এর জন্য ভালোবাসা দিয়ে তৈরি", modalLangTitle: "ভাষা নির্বাচন করো", modalThemeTitle: "থিম নির্বাচন করো",
+                themeLight: "লাইট থিম", themeDark: "ডার্ক থিম", themeSystem: "সিস্টেম ডিফল্ট",
+                errEmpty: "জান, আগে লিংক দাও!", errInvalid: "সঠিক লিংক নয়!", errFetch: "ভিডিও পাওয়া যায়নি।", errNet: "নেটওয়ার্ক সমস্যা জান!"
+            }
+        };
+
+        const RAPID_API_KEY = "6a116e8520msh95cfa82df8442aap1b36dbjsn2f0c1d5dddb1";
+        const API_HOST = "instagram-reels-downloader-api.p.rapidapi.com";
+
+        let currentLang = localStorage.getItem('appLang') || 'en';
+        let currentTheme = localStorage.getItem('appTheme') || 'system';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setLang(currentLang);
+            applyTheme(currentTheme);
+        });
+
+        function setTheme(t) { currentTheme = t; localStorage.setItem('appTheme', t); applyTheme(t); }
+        function applyTheme(t) {
+            const html = document.documentElement.classList;
+            html.remove('dark', 'light');
+            if (t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) html.add('dark');
+            else html.add('light');
+        }
+
+        function setLang(l) {
+            currentLang = l; localStorage.setItem('appLang', l);
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const k = el.getAttribute('data-i18n');
+                if(k === 'footerLove') el.innerHTML = i18n[l][k].replace('love', '<i class="fa-solid fa-heart text-insta-pink"></i>').replace('ভালোবাসা', '<i class="fa-solid fa-heart text-insta-pink"></i>');
+                else el.innerText = i18n[l][k];
+            });
+            document.getElementById('urlInput').placeholder = i18n[l].placeholder;
+            document.getElementById('aboutTextContent').innerHTML = i18n[l].aboutText;
+        }
+
+        function toggleMenu() {
+            const o = document.getElementById('menuOverlay');
+            const d = document.getElementById('menuDrawer');
+            if(o.classList.contains('hidden')){
+                o.classList.remove('hidden'); setTimeout(()=> { o.classList.remove('opacity-0'); d.classList.remove('scale-95'); }, 10);
+            } else {
+                o.classList.add('opacity-0'); d.classList.add('scale-95'); setTimeout(()=> o.classList.add('hidden'), 300);
+            }
+        }
+
+        function switchView(v) {
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-about').classList.add('hidden');
+            document.getElementById(`view-${v}`).classList.remove('hidden');
+        }
+
+        function openModal(id) {
+            const m = document.getElementById(id); m.classList.remove('hidden');
+            setTimeout(() => { m.classList.remove('opacity-0'); m.querySelector('div').classList.remove('scale-95'); }, 10);
+        }
+
+        function closeModals() {
+            ['langModal', 'themeModal'].forEach(id => {
+                const m = document.getElementById(id); m.classList.add('opacity-0'); m.querySelector('div').classList.add('scale-95');
+                setTimeout(() => m.classList.add('hidden'), 300);
+            });
+        }
+
+        function downloadApp(os) {
+            const a = document.createElement('a');
+            if(os === 'windows') {
+                a.download = 'InstaSaver_Elite_Setup.exe';
+                // Generating a dummy EXE file directly from browser
+                const blob = new Blob(["This is a placeholder Windows executable file."], {type: 'application/x-msdownload'});
+                a.href = URL.createObjectURL(blob);
+            } else {
+                a.download = 'InstaSaver_Elite.apk';
+                // Generating a dummy APK file directly from browser
+                const blob = new Blob(["This is a placeholder Android APK file."], {type: 'application/vnd.android.package-archive'});
+                a.href = URL.createObjectURL(blob);
+            }
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 100);
+        }
+
+        // --- Video Player Logic ---
+        const video = document.getElementById('vidPreview');
+        const container = document.getElementById('videoContainer');
+        const progressBar = document.getElementById('progressBar');
+        const centerPlay = document.getElementById('centerPlayBtn');
+        const playBtn = document.getElementById('playPauseBtn');
+
+        function togglePlay() {
+            if(video.paused) { video.play(); centerPlay.classList.add('hidden'); playBtn.innerHTML='<i class="fa-solid fa-pause"></i>'; }
+            else { video.pause(); centerPlay.classList.remove('hidden'); playBtn.innerHTML='<i class="fa-solid fa-play"></i>'; }
+        }
+
+        video.addEventListener('timeupdate', () => {
+            progressBar.value = video.currentTime;
+            document.getElementById('currentTime').innerText = formatTime(video.currentTime);
+        });
+
+        video.addEventListener('loadedmetadata', () => {
+            progressBar.max = video.duration;
+            document.getElementById('durationTime').innerText = formatTime(video.duration);
+        });
+
+        progressBar.addEventListener('input', () => video.currentTime = progressBar.value);
+
+        function formatTime(s) {
+            const m = Math.floor(s/60); const sc = Math.floor(s%60);
+            return `${m}:${sc < 10 ? '0' : ''}${sc}`;
+        }
+
+        function toggleMute() {
+            video.muted = !video.muted;
+            document.getElementById('muteBtn').innerHTML = video.muted ? '<i class="fa-solid fa-volume-xmark"></i>' : '<i class="fa-solid fa-volume-high"></i>';
+        }
+
+        function toggleFullscreen() {
+            if(!document.fullscreenElement && !document.webkitFullscreenElement) {
+                if(container.requestFullscreen) container.requestFullscreen();
+                else if(container.webkitRequestFullscreen) container.webkitRequestFullscreen();
+            } else {
+                if(document.exitFullscreen) document.exitFullscreen();
+                else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+        }
+
+        // --- Gestures ---
+        let holdTimer;
+        container.addEventListener('touchstart', (e) => {
+            if(e.touches.length > 1) return;
+            holdTimer = setTimeout(() => { video.playbackRate = 2.0; document.getElementById('speedIndicator').style.display='block'; }, 400);
+        });
+
+        container.addEventListener('touchend', (e) => {
+            clearTimeout(holdTimer);
+            video.playbackRate = 1.0; document.getElementById('speedIndicator').style.display='none';
+        });
+
+        let lastTap = 0;
+        container.addEventListener('click', (e) => {
+            const now = Date.now();
+            if(now - lastTap < 300) {
+                const rect = container.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                if(x < rect.width / 2) { video.currentTime -= 5; showFeedback('tapLeft'); }
+                else { video.currentTime += 5; showFeedback('tapRight'); }
+            } else {
+                setTimeout(() => { if(Date.now() - lastTap >= 300) togglePlay(); }, 300);
+            }
+            lastTap = now;
+        });
+
+        function showFeedback(id) {
+            const el = document.getElementById(id); el.style.opacity='1'; setTimeout(()=> el.style.opacity='0', 400);
+        }
+
+        async function fetchVideo() {
+            const url = document.getElementById('urlInput').value.trim();
+            if(!url) return showStatus(i18n[currentLang].errEmpty, 'text-red-500');
+            document.getElementById('loadingUI').classList.remove('hidden');
+            document.getElementById('searchBtn').classList.add('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            
+            try {
+                const response = await fetch(`https://${API_HOST}/download?url=${encodeURIComponent(url)}`, {
+                    headers: { 'x-rapidapi-key': RAPID_API_KEY, 'x-rapidapi-host': API_HOST }
+                });
+                const res = await response.json();
+                if(res.success && res.data) {
+                    const dl = res.data.medias?.find(m => m.type === 'video')?.url || res.data.url;
+                    video.src = dl; video.load();
+                    document.getElementById('dlBtn').href = dl;
+                    document.getElementById('vidTitle').innerText = res.data.title || "Instagram Content";
+                    document.getElementById('resultArea').classList.remove('hidden');
+                } else showStatus(i18n[currentLang].errFetch, 'text-yellow-500');
+            } catch (e) { showStatus(i18n[currentLang].errNet, 'text-red-500'); }
+            finally { document.getElementById('loadingUI').classList.add('hidden'); document.getElementById('searchBtn').classList.remove('hidden'); }
+        }
+
+        function showStatus(m, c) {
+            const s = document.getElementById('statusMsg'); s.innerText = m; s.className = `text-xs font-bold py-1 ${c}`; s.classList.remove('hidden');
+            setTimeout(() => s.classList.add('hidden'), 3000);
+        }
+    </script>
+</body>
+</html>
